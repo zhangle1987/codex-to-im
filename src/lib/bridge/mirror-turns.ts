@@ -1,5 +1,6 @@
 import type { DesktopMirrorRecord } from '../../desktop-sessions.js';
-import type { TaskProgressInfo, ToolCallInfo } from './types.js';
+import type { OutboundAttachment, TaskProgressInfo, ToolCallInfo } from './types.js';
+import { localImageAttachment } from './local-image-artifacts.js';
 import { buildMirrorStreamKey, formatMirrorUserText } from './mirror-formatters.js';
 
 function nowIso(): string {
@@ -28,6 +29,7 @@ export interface DesktopMirrorTurnState {
   streamStarted: boolean;
   taskItems: TaskProgressInfo[];
   toolCalls: Map<string, ToolCallInfo>;
+  images?: OutboundAttachment[];
 }
 
 export interface FinalizedDesktopMirrorTurn {
@@ -38,6 +40,7 @@ export interface FinalizedDesktopMirrorTurn {
   timestamp: string;
   status: 'completed' | 'interrupted';
   timedOut?: boolean;
+  images?: OutboundAttachment[];
 }
 
 export interface MirrorTurnStateHolder {
@@ -182,7 +185,7 @@ export function finalizeMirrorTurn<TSubscription extends MirrorTurnStateHolder>(
     .map((value) => (value || '').trim())
     .find(Boolean) || '';
   const userText = pendingTurn.userText?.trim() || null;
-  if (!text && !userText && pendingTurn.toolCalls.size === 0 && pendingTurn.taskItems.length === 0) return null;
+  if (!text && !userText && pendingTurn.toolCalls.size === 0 && pendingTurn.taskItems.length === 0 && !pendingTurn.images?.length) return null;
 
   return {
     streamKey: pendingTurn.streamKey,
@@ -191,6 +194,7 @@ export function finalizeMirrorTurn<TSubscription extends MirrorTurnStateHolder>(
     signature,
     timestamp: timestamp || pendingTurn.lastActivityAt || nowIso(),
     status,
+    ...(pendingTurn.images?.length ? { images: pendingTurn.images } : {}),
     ...(signature.startsWith('timeout:') ? { timedOut: true } : {}),
   };
 }
@@ -203,6 +207,17 @@ export function consumeMirrorRecords<TSubscription extends MirrorTurnStateHolder
   const finalized: FinalizedDesktopMirrorTurn[] = [];
 
   for (const record of records) {
+    if (record.type === 'image_output') {
+      if (record.threadId === subscription.threadId && (!subscription.pendingTurn?.turnId || subscription.pendingTurn.turnId === record.turnId)) {
+        const image = localImageAttachment(record.content);
+        if (image) {
+          const turn = ensureMirrorTurnState(subscription, record);
+          (turn.images ??= []).push(image);
+          markMirrorContentResponse(turn, record.timestamp);
+        }
+      }
+      continue;
+    }
     if (record.type === 'task_started') {
       const pendingTurn = subscription.pendingTurn;
       const sameTurn = pendingTurn && (

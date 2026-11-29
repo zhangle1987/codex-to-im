@@ -48,7 +48,7 @@ async function parseJsonResponse<T>(res: Response, label: string): Promise<T> {
   }
 }
 
-async function weixinRequest<T>(
+export async function weixinRequest<T>(
   creds: WeixinCredentials,
   endpoint: string,
   body: unknown,
@@ -98,7 +98,7 @@ function generateClientId(): string {
   return `cti-weixin-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 }
 
-async function sendMessage(
+export async function sendMessage(
   creds: WeixinCredentials,
   toUserId: string,
   items: MessageItem[],
@@ -106,7 +106,7 @@ async function sendMessage(
 ): Promise<{ clientId: string }> {
   const clientId = generateClientId();
 
-  await weixinRequest<Record<string, unknown>>(
+  const result = await weixinRequest<{ret?: number; errcode?: number; errmsg?: string}>(
     creds,
     'sendmessage',
     {
@@ -123,6 +123,8 @@ async function sendMessage(
     },
   );
 
+  const code = result.errcode || result.ret || 0;
+  if (code !== 0) throw new Error('WeChat rejected sendmessage (' + code + '): ' + (result.errmsg || 'unknown error'));
   return { clientId };
 }
 
