@@ -68,6 +68,6 @@ describe('outbound-artifacts', () => {
 
   it('tracks which channels support outbound artifacts', () => {
     assert.equal(supportsOutboundArtifacts('feishu'), true);
-    assert.equal(supportsOutboundArtifacts('weixin'), false);
+    assert.equal(supportsOutboundArtifacts('weixin'), true);
   });
 });

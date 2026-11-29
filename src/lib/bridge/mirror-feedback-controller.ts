@@ -299,7 +299,10 @@ export function createMirrorFeedbackController(
     const title = deps.getThreadTitle(subscription.threadId)?.trim() || '桌面线程';
     const responseParseMode = getFeedbackParseMode(subscription.channelType);
     const markdown = responseParseMode === 'Markdown';
-    const rawFinalResponse = assembleDesktopFinalResponse({ text: turn.text });
+    const rawFinalResponse = assembleDesktopFinalResponse({
+      text: turn.text,
+      attachments: adapter.provider === 'weixin' ? turn.images : undefined,
+    });
     const attachments = rawFinalResponse.attachments;
     const cleanTurnText = rawFinalResponse.text;
     const renderedTextBase = formatMirrorMessage(title, turn.userText, cleanTurnText, markdown);

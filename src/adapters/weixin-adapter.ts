@@ -22,6 +22,7 @@ import {
 import { getConfig, getUpdates, sendTextMessage, sendTyping } from './weixin/weixin-api.js';
 import { decodeWeixinChatId, encodeWeixinChatId } from './weixin/weixin-ids.js';
 import { downloadMediaFromItem } from './weixin/weixin-media.js';
+import { sendWeixinAttachment } from './weixin/weixin-outbound-media.js';
 import { clearAllPauses, isPaused, setPaused } from './weixin/weixin-session-guard.js';
 import type {
   GetUpdatesResponse,
@@ -159,9 +160,18 @@ export class WeixinAdapter extends BaseChannelAdapter {
         return { ok: false, error: `No context token for peer ${peerUserId} on account ${accountId}` };
       }
 
+      const credentials = this.accountToCreds(account);
+      if (message.attachments?.length) {
+        let messageId: string | undefined;
+        for (const attachment of message.attachments) {
+          const result = await sendWeixinAttachment(credentials, peerUserId, contextToken, attachment);
+          messageId = result.clientId;
+        }
+        return { ok: true, messageId };
+      }
       const content = stripFormatting(message.text, message.parseMode);
       const { clientId } = await sendTextMessage(
-        this.accountToCreds(account),
+        credentials,
         peerUserId,
         content,
         contextToken,

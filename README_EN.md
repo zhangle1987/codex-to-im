@@ -26,13 +26,13 @@ The current codebase is a consolidated continuation of two earlier projects:
 - IM remote control: inspect current status, switch threads, create threads, change mode, change reasoning effort, switch model, stop the current task, and inspect history from IM.
 - Local web workbench: central place for configuration, channel login, logs, session management, and binding management.
 - Feishu streaming cards: Feishu can show streaming shared-thread responses and tool progress updates.
-- Attachment send-back: send local images or files back to Feishu; if you want Codex to actively use that capability, install the bundled `codex-to-im` skill.
+- Attachment send-back: send local images or files to Feishu and Weixin. Install the bundled `codex-to-im` skill to let Codex explicitly attach a local artifact.
 - Local-first: services, config, logs, and the bridge all run on the local machine; LAN access to the web console is optional.
 
 ## Supported Channels
 
 - Feishu: supports multiple bot instances, connectivity testing, shared threads, streaming cards, image sending, and file sending.
-- Weixin: supports multiple instances, QR login, shared threads, and text feedback.
+- Weixin: supports multiple instances, QR login, shared threads, text feedback, and native image and file attachments.
 
 Each channel instance can have its own alias, for example:
 

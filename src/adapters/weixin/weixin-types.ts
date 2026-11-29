@@ -38,6 +38,7 @@ export interface VoiceItem extends MediaItemBase {
 export interface FileItem extends MediaItemBase {
   file_name?: string;
   file_size?: number;
+  len?: string;
 }
 
 export interface VideoItem extends MediaItemBase {

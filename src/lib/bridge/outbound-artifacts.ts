@@ -116,5 +116,5 @@ export function stripOutboundArtifactBlocksForStreaming(text: string): string {
 }
 
 export function supportsOutboundArtifacts(provider: string): boolean {
-  return provider === 'feishu';
+  return provider === 'feishu' || provider === 'weixin';
 }

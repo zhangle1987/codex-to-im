@@ -34,11 +34,12 @@ export interface DesktopSessionEventDelta {
 
 export interface DesktopMirrorRecord {
   signature: string;
-  type: 'message' | 'reasoning' | 'plan_update' | 'task_started' | 'task_complete' | 'task_aborted' | 'tool_started' | 'tool_finished';
+  type: 'message' | 'reasoning' | 'plan_update' | 'task_started' | 'task_complete' | 'task_aborted' | 'tool_started' | 'tool_finished' | 'image_output';
   role?: 'user' | 'assistant' | 'commentary';
   content: string;
   timestamp: string;
   turnId?: string;
+  threadId?: string;
   clientId?: string;
   toolId?: string;
   toolName?: string;
@@ -130,6 +131,8 @@ interface SessionEventLine {
     last_agent_message?: unknown;
     turn_id?: string;
     turnId?: string;
+    thread_id?: string;
+    item?: { type?: unknown; kind?: unknown; status?: unknown; path?: unknown; savedPath?: unknown };
     reason?: unknown;
     call_id?: unknown;
     callId?: unknown;
@@ -1226,6 +1229,16 @@ function pushDesktopMirrorEventRecord(
 ): boolean {
   const signature = createDesktopEventSignature(rawLine);
   const timestamp = parsed.timestamp || '';
+  const event = parsed.payload;
+  if (event?.type === 'item_completed' && event.item) {
+    const item = event.item;
+    const imagePath = item.type === 'ImageView' ? item.path
+      : item.kind === 'image_gen.generation' && item.status === 'completed' ? item.savedPath : undefined;
+    if (typeof imagePath === 'string' && event.thread_id && event.turn_id) {
+      records.push({ signature, timestamp, type: 'image_output', content: imagePath, threadId: event.thread_id, turnId: event.turn_id });
+      return true;
+    }
+  }
 
   if (parsed.payload?.type === 'task_started') {
     records.push({
